@@ -1,0 +1,63 @@
+// Run with: node tests/logic.test.js
+const assert = require("assert");
+const L = require("../logic.js");
+// Made-up recipes, so no personal data lives in this public repo.
+const recipes = [
+  { id: "creamy-tomato-spinach-pasta", name: "Creamy tomato and spinach pasta", tags: ["italian"],
+    ingredients: [{ name: "baby spinach" }, { name: "chopped tomatoes (400g)" }, { name: "double cream" }] },
+  { id: "duck-cherry-port-dauphinoise", name: "Duck with cherry sauce", tags: ["french"],
+    ingredients: [{ name: "duck breasts" }, { name: "frozen cherries" }, { name: "double cream" }] },
+  { id: "chickpea-curry", name: "Chickpea curry", tags: ["curry"],
+    ingredients: [{ name: "baby spinach" }, { name: "chickpeas (400g)" }] },
+];
+
+// Formatting matches the desktop app
+assert.strictEqual(L.ingredientText(5, "", "onions"), "Onions, 5");
+assert.strictEqual(L.ingredientText(2, "tin", "chickpeas"), "Chickpeas, 2 tins");
+assert.strictEqual(L.ingredientText(1, "pinch", "nutmeg"), "Nutmeg, 1 pinch");
+assert.strictEqual(L.ingredientText(0.25, "tsp", "yeast"), "Yeast, 0.25 tsp");
+assert.strictEqual(L.recipeIngredient({ qty: 1, unit: "", name: "onions", prep: "finely chopped" }), "Onions, 1 \u2013 finely chopped");
+
+// Search matches the desktop app
+const ids = (q) => recipes.filter((r) => L.recipeMatches(r, q)).map((r) => r.id).sort();
+assert.ok(ids("spinach").includes("creamy-tomato-spinach-pasta"));
+assert.ok(!ids("spinach").includes("duck-cherry-port-dauphinoise"));
+assert.ok(ids("cherries").includes("duck-cherry-port-dauphinoise"));
+assert.deepStrictEqual(ids("duck spinach"), []);
+
+// Dates: weeks start on Monday
+assert.strictEqual(L.isoDate(L.mondayOf(new Date(2026, 11, 27))), "2026-12-21");
+assert.strictEqual(L.addDays("2026-12-31", 1), "2027-01-01");
+assert.strictEqual(L.dayName("2026-12-25"), "Friday");
+
+// Changes re-apply cleanly on top of someone else's edits
+const shopping = { lists: [{ week_start: "2026-12-21", items: [
+  { section: "Fruit & veg", text: "Onions, 5", checked: false, source: "recipe" },
+  { section: "Dairy", text: "Milk", checked: false, source: "manual" }] }] };
+let s = L.applyOp(shopping, { type: "tick", week: "2026-12-21", section: "Fruit & veg", text: "onions, 5", checked: true });
+assert.strictEqual(s.lists[0].items[0].checked, true);
+assert.strictEqual(shopping.lists[0].items[0].checked, false, "original left untouched");
+s = L.applyOp(s, { type: "add", week: "2026-12-21", section: "Household", text: "Batteries" });
+s = L.applyOp(s, { type: "add", week: "2026-12-21", section: "Household", text: "batteries" }); // duplicate ignored
+assert.strictEqual(s.lists[0].items.filter((i) => i.text.toLowerCase() === "batteries").length, 1);
+assert.deepStrictEqual(s.lists[0].items.map((i) => i.section), ["Fruit & veg", "Dairy", "Household"]);
+s = L.applyOp(s, { type: "add", week: "2027-01-04", section: "Other", text: "Candles" }); // new week list
+assert.strictEqual(L.listFor(s, "2027-01-04").items.length, 1);
+
+const plans = { plans: [{ week_start: "2026-12-21", meals: [
+  { id: "a1", date: "2026-12-21", recipe_id: "x", servings: 4, eating: 2, cook: true },
+  { date: "2026-12-22", recipe_id: "x", servings: 2, cook: false }] }] };
+let p = L.applyOp(plans, { type: "done", week: "2026-12-21", key: "a1", done: true });
+p = L.applyOp(p, { type: "done", week: "2026-12-21", key: "2026-12-22|x|false", done: true });
+assert.deepStrictEqual(p.plans[0].meals.map((m) => m.done), [true, true]);
+
+const entry = { id: "r1", date: "2026-12-22", recipe_id: "x", stars: 5, would_cook_again: true, notes: "Lovely" };
+let r = L.applyOps({ ratings: [] }, [{ type: "rate", entry }, { type: "rate", entry }]); // retried send
+assert.strictEqual(r.ratings.length, 1);
+
+// Text with £ and accents survives the trip to GitHub and back
+const text = L.toJson({ note: "Crème fraîche, £1.50 \u{1F35E}" });
+assert.strictEqual(L.decodeBase64(L.encodeBase64(text)), text);
+assert.ok(text.endsWith("}\n"));
+
+console.log("logic tests passed");

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cookbook</title>
+  <meta name="description" content="Your meal plan, shopping list, recipes and ratings">
+  <meta name="theme-color" content="#c45434">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1><img src="icons/icon-192.png" alt="" width="28" height="28"> Cookbook</h1>
+    <button id="status" class="status" data-action="sync" title="Tap to sync">Synced</button>
+    <button class="icon gear" data-action="go" data-view="settings" aria-label="Settings">&#9881;</button>
+  </header>
+  <main id="app" aria-live="polite"></main>
+  <div id="toast" class="toast" role="status"></div>
+  <nav class="tabs" aria-label="Sections">
+    <button data-action="go" data-view="plan"><span aria-hidden="true">&#128197;</span>Plan</button>
+    <button data-action="go" data-view="shopping"><span aria-hidden="true">&#128722;</span>Shopping</button>
+    <button data-action="go" data-view="recipes"><span aria-hidden="true">&#128214;</span>Recipes</button>
+    <button data-action="go" data-view="rate"><span aria-hidden="true">&#11088;</span>Rate</button>
+  </nav>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
