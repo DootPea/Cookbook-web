@@ -60,4 +60,25 @@ const text = L.toJson({ note: "Crème fraîche, £1.50 \u{1F35E}" });
 assert.strictEqual(L.decodeBase64(L.encodeBase64(text)), text);
 assert.ok(text.endsWith("}\n"));
 
+// Moving meals between days
+const week = { plans: [{ week_start: "2026-12-21", meals: [
+  { id: "s1", date: "2026-12-23", recipe_id: "stew", servings: 6, eating: 3, cook: true },
+  { id: "s2", date: "2026-12-24", recipe_id: "stew", servings: 3, cook: false, from_id: "s1", from_date: "2026-12-23" },
+  { id: "d1", date: "2026-12-25", recipe_id: "duck", servings: 3, eating: 3, cook: true }] }] };
+let w = L.applyOp(week, { type: "move", week: "2026-12-21", key: "s1", date: "2026-12-25" }); // stew Wed -> Fri
+let meals = Object.fromEntries(w.plans[0].meals.map((m) => [m.id, m]));
+assert.deepStrictEqual([meals.s1.date, meals.s2.date, meals.s2.from_date], ["2026-12-25", "2026-12-26", "2026-12-25"]);
+w = L.applyOp(w, { type: "move", week: "2026-12-21", key: "d1", date: "2026-12-23" });            // duck Fri -> Wed
+assert.strictEqual(w.plans[0].meals.find((m) => m.id === "d1").date, "2026-12-23");
+w = L.applyOp(w, { type: "move", week: "2026-12-21", key: "s1", date: "2026-12-27" });            // to Sunday
+meals = Object.fromEntries(w.plans[0].meals.map((m) => [m.id, m]));
+assert.deepStrictEqual([meals.s1.date, meals.s2.date], ["2026-12-27", "2026-12-27"]);              // leftovers stop at Sunday
+let l = L.applyOp(week, { type: "move", week: "2026-12-21", key: "s2", date: "2026-12-22" });     // leftover before cooking
+assert.strictEqual(l.plans[0].meals.find((m) => m.id === "s2").date, "2026-12-24", "refused");
+l = L.applyOp(week, { type: "move", week: "2026-12-21", key: "s2", date: "2026-12-26" });
+assert.strictEqual(l.plans[0].meals.find((m) => m.id === "s2").date, "2026-12-26");
+const choices = L.moveChoices(week.plans[0], week.plans[0].meals[1]);
+assert.deepStrictEqual(choices.map((c) => c.allowed), [false, false, false, true, true, true, true]);
+assert.strictEqual(L.moveChoices(week.plans[0], week.plans[0].meals[0])[6].note, "leftovers would stop at Sunday");
+
 console.log("logic tests passed");

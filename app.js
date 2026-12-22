@@ -37,6 +37,7 @@
     rateFor: null,
     week: L.isoDate(L.mondayOf(new Date())),
     search: "",
+    sheet: null, // the meal whose "move" panel is open
     busy: false,
     error: null,
   };
@@ -271,6 +272,8 @@
             <span class="meta">${bits.join(" \u00b7 ")}</span>
             ${extra ? `<span class="meta">${extra}</span>` : ""}
           </button>
+          <button class="more" data-action="sheet" data-key="${esc(L.mealKey(meal))}"
+            aria-label="Move ${esc(recipeName(meal.recipe_id))} to another day">\u22ee</button>
         </div>`;
       }
     }
@@ -410,6 +413,37 @@
     </form>`;
   }
 
+  function renderSheet() {
+    const plan = L.planFor(current("plans"), state.week);
+    const meal = plan && plan.meals.find((m) => L.mealKey(m) === state.sheet);
+    if (!meal) { state.sheet = null; return ""; }
+    const choices = L.moveChoices(plan, meal);
+    const leftovers = L.leftoversFrom(plan, meal);
+    let note = "";
+    if (meal.cook === false && meal.from_date) note = `Leftovers can only go on a day after ${L.dayName(meal.from_date)}.`;
+    else if (leftovers.length) note = `Its leftover day${leftovers.length > 1 ? "s move" : " moves"} with it, keeping the same gap.`;
+    const kind = meal.cook === false ? "Leftovers" : `Cook ${meal.servings}`;
+    return `<div class="sheet-backdrop" data-action="closesheet"></div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="Move meal">
+        <div class="grab" aria-hidden="true"></div>
+        <h3>${esc(recipeName(meal.recipe_id))}</h3>
+        <p class="muted small">${esc(kind)} \u00b7 ${esc(L.dayName(meal.date))} ${esc(L.shortDate(meal.date))}</p>
+        <p class="sheet-label">Move to</p>
+        <div class="days">${choices.map((c) => {
+          const label = L.dayName(c.date).slice(0, 3);
+          return `<button data-action="moveto" data-date="${c.date}" class="${c.current ? "current" : ""}${c.note && c.allowed ? " warn" : ""}"
+            ${c.allowed && !c.current ? "" : "disabled"} title="${esc(c.note)}">
+            <span>${label}</span><strong>${esc(L.parseDate(c.date).getDate())}</strong></button>`;
+        }).join("")}</div>
+        ${note ? `<p class="muted small">${esc(note)}</p>` : ""}
+        ${choices.some((c) => c.note && c.allowed) ? `<p class="muted small">\u26a0 Days marked with a dot would push leftovers past Sunday, so they'd stop at Sunday.</p>` : ""}
+        <div class="sheet-actions">
+          <button data-action="recipe" data-id="${esc(meal.recipe_id)}">Open recipe</button>
+          <button class="primary" data-action="closesheet">Close</button>
+        </div>
+      </div>`;
+  }
+
   // ======================================================================
   // Drawing the page
   // ======================================================================
@@ -436,7 +470,9 @@
     else if (state.view === "recipe") html += renderRecipe();
     else if (state.view === "rate") html += renderRate();
     else if (state.view === "settings") html += renderSettings();
+    if (state.sheet && state.view === "plan") html += renderSheet();
     app.innerHTML = html;
+    document.body.classList.toggle("sheet-open", !!(state.sheet && state.view === "plan"));
     document.querySelectorAll("nav.tabs button").forEach((b) => {
       const active = b.dataset.view === state.view || (state.view === "recipe" && b.dataset.view === "recipes");
       b.classList.toggle("active", active);
@@ -463,7 +499,17 @@
     } else if (a === "sync") sync();
     else if (a === "week") { state.week = L.addDays(state.week, 7 * Number(el.dataset.step)); render(); }
     else if (a === "thisweek") { state.week = L.isoDate(L.mondayOf(new Date())); render(); }
-    else if (a === "recipe") { state.recipeId = el.dataset.id; state.backTo = state.view === "recipe" ? state.backTo : state.view; go("recipe"); }
+    else if (a === "sheet") { state.sheet = el.dataset.key; render(); }
+    else if (a === "closesheet") { state.sheet = null; render(); }
+    else if (a === "moveto") {
+      const key = state.sheet;
+      state.sheet = null;
+      if (key && !el.disabled) {
+        change({ type: "move", week: state.week, key, date: el.dataset.date });
+        toast(`Moved to ${L.dayName(el.dataset.date)}`);
+      } else render();
+    }
+    else if (a === "recipe") { state.sheet = null; state.recipeId = el.dataset.id; state.backTo = state.view === "recipe" ? state.backTo : state.view; go("recipe"); }
     else if (a === "done") {
       const plan = L.planFor(current("plans"), state.week);
       const meal = plan && plan.meals.find((m) => L.mealKey(m) === el.dataset.key);
@@ -537,6 +583,10 @@
         if (!state.error) { toast("Connected"); go("plan"); }
       });
     }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && state.sheet) { state.sheet = null; render(); }
   });
 
   // Sync when the app comes back to the front, and when the connection returns.

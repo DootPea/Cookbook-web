@@ -125,7 +125,34 @@
   // ---------- changes made on the phone ----------
   // Each change is a small "operation" that can be re-applied to the latest copy of a file,
   // so edits made elsewhere (desktop, Claude) in the meantime are kept, not overwritten.
-  const FILE_FOR = { tick: "shopping", add: "shopping", done: "plans", rate: "ratings" };
+  const FILE_FOR = { tick: "shopping", add: "shopping", done: "plans", move: "plans", rate: "ratings" };
+
+  function daysBetween(from, to) {
+    return Math.round((parseDate(to) - parseDate(from)) / 86400000);
+  }
+
+  // Where a meal could move to this week, and what would happen to its leftovers.
+  function moveChoices(plan, meal) {
+    const week = plan.week_start;
+    const last = addDays(week, 6);
+    const choices = [];
+    for (let n = 0; n < 7; n++) {
+      const day = addDays(week, n);
+      const choice = { date: day, current: day === meal.date, allowed: true, note: "" };
+      if (meal.cook === false) {
+        if (meal.from_date && day <= meal.from_date) {
+          choice.allowed = false;
+          choice.note = "before it's cooked";
+        }
+      } else {
+        const offset = daysBetween(meal.date, day);
+        const clipped = leftoversFrom(plan, meal).some((m) => addDays(m.date, offset) > last);
+        if (clipped) choice.note = "leftovers would stop at Sunday";
+      }
+      choices.push(choice);
+    }
+    return choices;
+  }
 
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
@@ -157,6 +184,27 @@
       if (plan) {
         const meal = plan.meals.find((m) => mealKey(m) === op.key);
         if (meal) meal.done = op.done;
+      }
+    } else if (op.type === "move") {
+      const plan = planFor(data, op.week);
+      const meal = plan && plan.meals.find((m) => mealKey(m) === op.key);
+      if (meal && op.date !== meal.date) {
+        const last = addDays(plan.week_start, 6);
+        const target = op.date < plan.week_start ? plan.week_start : op.date > last ? last : op.date;
+        if (meal.cook === false) {
+          if (!meal.from_date || target > meal.from_date) meal.date = target;
+        } else {
+          const offset = daysBetween(meal.date, target);
+          const leftovers = leftoversFrom(plan, meal);
+          meal.date = target;
+          for (const left of leftovers) {
+            let day = addDays(left.date, offset);
+            if (day > last) day = last;
+            if (day <= target) day = target < last ? addDays(target, 1) : target;
+            left.date = day;
+            left.from_date = target;
+          }
+        }
       }
     } else if (op.type === "rate") {
       data.ratings = data.ratings || [];
@@ -197,7 +245,7 @@
     isoDate, parseDate, mondayOf, addDays, dayName, shortDate,
     formatNumber, ingredientText, recipeIngredient,
     searchTerms, recipeMatches, matchingIngredients,
-    mealKey, planFor, listFor, savedPortions, leftoversFrom, ratingSummary, sortItems,
+    mealKey, planFor, listFor, savedPortions, leftoversFrom, ratingSummary, sortItems, moveChoices, daysBetween,
     applyOp, applyOps, newId, encodeBase64, decodeBase64, toJson,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

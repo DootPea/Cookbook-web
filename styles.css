@@ -185,3 +185,39 @@ ul.items li + li { border-top: 1px solid var(--line); }
 .starpick label:has(input:checked) span { color: var(--accent); }
 .starpick input:focus-visible + span { outline: 2px solid var(--accent); border-radius: 6px; }
 .setup p { color: var(--muted); }
+
+/* ---------- move a meal to another day ---------- */
+.more {
+  flex: 0 0 44px; border: 0; border-left: 1px solid var(--line); background: none;
+  font-size: 22px; color: var(--muted);
+}
+.more:active { background: var(--accent-soft); }
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 20; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 21;
+  max-width: 640px; margin: 0 auto;
+  background: var(--card); border-radius: 20px 20px 0 0; border: 1px solid var(--line);
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+  animation: sheet-up .18s ease-out;
+}
+@keyframes sheet-up { from { transform: translateY(40px); } to { transform: none; } }
+.grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 4px auto 10px; }
+.sheet h3 { margin: 0; font-size: 17px; }
+.sheet p { margin: 4px 0; }
+.sheet-label { font-weight: 600; margin-top: 14px !important; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 8px 0; }
+.days button {
+  border: 1px solid var(--line); background: var(--bg); border-radius: 12px; min-height: 56px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative;
+}
+.days button span { font-size: 12px; color: var(--muted); }
+.days button strong { font-size: 17px; }
+.days button.current { border-color: var(--accent); background: var(--accent-soft); }
+.days button:disabled:not(.current) { opacity: .35; }
+.days button.warn::after {
+  content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn);
+}
+.sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.sheet-actions button { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.sheet-actions .primary { border: 0; background: var(--accent); }
+body.sheet-open { overflow: hidden; }

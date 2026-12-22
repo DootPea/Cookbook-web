@@ -1,6 +1,6 @@
 /* Keeps the app itself available with no signal. Your data is never cached here;
    the app keeps its own copy in the phone's storage. */
-const CACHE = "cookbook-v1";
+const CACHE = "cookbook-v2";
 const FILES = ["./", "index.html", "styles.css", "logic.js", "app.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png"];
 
