@@ -81,4 +81,12 @@ const choices = L.moveChoices(week.plans[0], week.plans[0].meals[1]);
 assert.deepStrictEqual(choices.map((c) => c.allowed), [false, false, false, true, true, true, true]);
 assert.strictEqual(L.moveChoices(week.plans[0], week.plans[0].meals[0])[6].note, "leftovers would stop at Sunday");
 
+// Scaling to the portions being cooked
+const q = L.cookingQuantity;
+assert.deepStrictEqual([q(8, "", 1.5), q(1, "", 1.5), q(3, "", 1.5), q(500, "ml", 1.5), q(2, "tin", 1.5), q(1, "sprig", 1.5), q(null, "", 1.5)],
+  [12, 1.5, 5, 750, 3, 2, null]);
+assert.strictEqual(q(0.5, "", 1), 0.5);
+const fed = { meals: [{ id: "a", servings: 6 }, { id: "b", cook: false, servings: 3, from_id: "a" }] };
+assert.deepStrictEqual(fed.meals.map((m) => L.mealCookServings(fed, m)), [6, 6]);
+
 console.log("logic tests passed");

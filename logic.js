@@ -57,6 +57,29 @@
     return text;
   }
 
+  // ---------- scaling a recipe to the portions being cooked (same rules as cookbook_core.py) ----------
+  function nearest(value, step) {
+    return Math.floor(value / step + 0.5) * step;
+  }
+  function cookingQuantity(qty, unit, factor) {
+    if (qty === null || qty === undefined || Math.abs(factor - 1) < 1e-9) return qty;
+    const value = qty * factor;
+    if (["sprig", "pinch", "pack", "bunch", "slice"].includes(unit)) return Math.max(1, Math.ceil(value - 1e-9));
+    if (!unit || unit === "tin") return Math.max(0.5, nearest(value, value >= 3 ? 1 : 0.5));
+    if (unit === "tsp" || unit === "tbsp") return value >= 0.25 ? nearest(value, 0.25) : Math.max(0.125, nearest(value, 0.125));
+    if (unit === "g" || unit === "ml") return value >= 50 ? nearest(value, 5) : Math.max(1, nearest(value, 1));
+    return Math.round(value * 100) / 100;
+  }
+  function scaleIngredient(ingredient, factor) {
+    return Object.assign({}, ingredient, { qty: cookingQuantity(ingredient.qty, ingredient.unit || "", factor) });
+  }
+  // Portions being cooked, also when the recipe is opened from a leftovers day.
+  function mealCookServings(plan, meal) {
+    if (meal.cook !== false) return meal.servings || null;
+    const source = meal.from_id && plan.meals.find((m) => m.id === meal.from_id);
+    return (source && source.servings) || null;
+  }
+
   // ---------- search (same rules as the desktop app) ----------
   function searchTerms(query) {
     return query.toLowerCase().replace(/,/g, " ").split(/\s+/).filter(Boolean);
@@ -243,7 +266,7 @@
   const api = {
     SECTIONS, DAY_NAMES, FILE_FOR,
     isoDate, parseDate, mondayOf, addDays, dayName, shortDate,
-    formatNumber, ingredientText, recipeIngredient,
+    formatNumber, ingredientText, recipeIngredient, cookingQuantity, scaleIngredient, mealCookServings,
     searchTerms, recipeMatches, matchingIngredients,
     mealKey, planFor, listFor, savedPortions, leftoversFrom, ratingSummary, sortItems, moveChoices, daysBetween,
     applyOp, applyOps, newId, encodeBase64, decodeBase64, toJson,

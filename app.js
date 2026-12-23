@@ -34,6 +34,7 @@
     prefs: load(KEYS.prefs, { hideTicked: false }),
     view: "plan",
     recipeId: null,
+    portions: null, // portions the open recipe is shown for; null = as written
     rateFor: null,
     week: L.isoDate(L.mondayOf(new Date())),
     search: "",
@@ -267,7 +268,7 @@
         html += `<div class="meal${meal.done ? " done" : ""}${meal.cook === false ? " leftover" : ""}">
           <button class="check" data-action="done" data-key="${esc(L.mealKey(meal))}" aria-pressed="${!!meal.done}"
             aria-label="${meal.done ? "Mark not done" : "Mark done"}"><span class="box">${meal.done ? "\u2713" : ""}</span></button>
-          <button class="mealbody" data-action="recipe" data-id="${esc(meal.recipe_id)}">
+          <button class="mealbody" data-action="recipe" data-id="${esc(meal.recipe_id)}" data-portions="${esc(L.mealCookServings(plan, meal) || "")}">
             <span class="name">${esc(recipeName(meal.recipe_id))}</span>
             <span class="meta">${bits.join(" \u00b7 ")}</span>
             ${extra ? `<span class="meta">${extra}</span>` : ""}
@@ -343,7 +344,10 @@
   function renderRecipe() {
     const r = recipeById(state.recipeId);
     if (!r) return `<button class="back" data-action="go" data-view="recipes">\u2039 Recipes</button><p class="empty">Recipe not found.</p>`;
-    const meta = [`Serves ${esc(r.serves)}`];
+    const serves = r.serves || 1;
+    const portions = state.portions || serves;
+    const factor = portions / serves;
+    const meta = [];
     if (r.prep_min) meta.push(`Prep ${esc(r.prep_min)} min`);
     if (r.cook_min) meta.push(`Cook ${esc(r.cook_min)} min`);
     if (r.kcal_per_portion) meta.push(`~${esc(r.kcal_per_portion)} kcal per portion${r.kcal_note ? ` (${esc(r.kcal_note)})` : ""}`);
@@ -354,7 +358,12 @@
       <article class="recipeview">
       <h2>${esc(r.name)}</h2>
       <p class="chips">${meta.map((m) => `<span>${m}</span>`).join("")}</p>
-      <h3>Ingredients</h3><ul class="ingredients">${r.ingredients.map((i) => `<li>${esc(L.recipeIngredient(i))}</li>`).join("")}</ul>
+      <div class="portions"><span>Portions</span>
+        <button data-action="portions" data-step="-1" aria-label="Fewer portions"${portions <= 1 ? " disabled" : ""}>\u2212</button>
+        <strong aria-live="polite">${esc(portions)}</strong>
+        <button data-action="portions" data-step="1" aria-label="More portions"${portions >= 40 ? " disabled" : ""}>+</button></div>
+      <h3>Ingredients</h3><ul class="ingredients">${r.ingredients.map((i) => `<li>${esc(L.recipeIngredient(L.scaleIngredient(i, factor)))}</li>`).join("")}</ul>
+      ${portions !== serves ? `<p class="muted small">Ingredients adjusted: the recipe is written for ${esc(serves)}. Pan sizes, timings and notes are for ${esc(serves)}, so adjust those by eye.</p>` : ""}
       <h3>Method</h3><ol class="method">${(r.method || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>`;
     if (r.notes) html += `<h3>Notes</h3><p>${esc(r.notes)}</p>`;
     if (r.sources && r.sources.length) {
@@ -438,7 +447,7 @@
         ${note ? `<p class="muted small">${esc(note)}</p>` : ""}
         ${choices.some((c) => c.note && c.allowed) ? `<p class="muted small">\u26a0 Days marked with a dot would push leftovers past Sunday, so they'd stop at Sunday.</p>` : ""}
         <div class="sheet-actions">
-          <button data-action="recipe" data-id="${esc(meal.recipe_id)}">Open recipe</button>
+          <button data-action="recipe" data-id="${esc(meal.recipe_id)}" data-portions="${esc(L.mealCookServings(plan, meal) || "")}">Open recipe</button>
           <button class="primary" data-action="closesheet">Close</button>
         </div>
       </div>`;
@@ -509,7 +518,11 @@
         toast(`Moved to ${L.dayName(el.dataset.date)}`);
       } else render();
     }
-    else if (a === "recipe") { state.sheet = null; state.recipeId = el.dataset.id; state.backTo = state.view === "recipe" ? state.backTo : state.view; go("recipe"); }
+    else if (a === "portions") {
+      const r = recipeById(state.recipeId);
+      if (r) { state.portions = Math.min(40, Math.max(1, (state.portions || r.serves || 1) + Number(el.dataset.step))); render(); }
+    }
+    else if (a === "recipe") { state.sheet = null; state.recipeId = el.dataset.id; state.portions = Number(el.dataset.portions) || null; state.backTo = state.view === "recipe" ? state.backTo : state.view; go("recipe"); }
     else if (a === "done") {
       const plan = L.planFor(current("plans"), state.week);
       const meal = plan && plan.meals.find((m) => L.mealKey(m) === el.dataset.key);
@@ -568,7 +581,7 @@
         },
       });
       toast("Saved");
-      if (recipeId) { state.recipeId = recipeId; state.backTo = "recipes"; go("recipe"); }
+      if (recipeId) { state.recipeId = recipeId; state.portions = null; state.backTo = "recipes"; go("recipe"); }
       else go("plan");
     } else if (form.dataset.form === "settings") {
       state.config = {

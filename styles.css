@@ -221,3 +221,10 @@ ul.items li + li { border-top: 1px solid var(--line); }
 .sheet-actions button { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
 .sheet-actions .primary { border: 0; background: var(--accent); }
 body.sheet-open { overflow: hidden; }
+
+/* ---------- portions on a recipe ---------- */
+.portions { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; }
+.portions span { font-weight: 600; margin-right: auto; }
+.portions strong { min-width: 32px; text-align: center; font-size: 18px; }
+.portions button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 22px; line-height: 1; }
+.portions button:disabled { opacity: .35; }
