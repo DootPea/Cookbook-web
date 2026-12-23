@@ -164,10 +164,12 @@
       state.error = e instanceof SyncError ? e : new SyncError(String(e.message || e), "other");
     } finally {
       state.busy = false;
-      render();
+      if (state.view === "rate" && rateTouched) renderStatus(); // don't wipe a rating that's being written
+      else render();
     }
   }
 
+  let rateTouched = false;
   function change(op) {
     op.id = L.newId();
     state.queue.push(op);
@@ -189,8 +191,8 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function stars(n) {
-    n = Math.round(n || 0);
-    return "\u2605".repeat(n) + "\u2606".repeat(5 - n);
+    const half = Math.round((n || 0) * 2) / 2; // draw to the nearest half star
+    return `<span class="stars" role="img" aria-label="${half} out of 5 stars" style="--fill:${half * 20}%">${"\u2605".repeat(5)}</span>`;
   }
   function recipeById(id) {
     return current("recipes").recipes.find((r) => r.id === id) || null;
@@ -328,7 +330,7 @@
       const rating = summary[r.id];
       const meta = [];
       if (r.kcal_per_portion) meta.push(`~${r.kcal_per_portion} kcal`);
-      if (rating) meta.push(`${stars(rating.average)} (${rating.count})`);
+      if (rating) meta.push(`${stars(rating.average)} ${L.formatNumber(Math.round(rating.average * 10) / 10)} (${rating.count})`);
       return `<button class="recipe" data-action="recipe" data-id="${esc(r.id)}">
         <span class="name">${esc(r.name)}</span>
         ${meta.length ? `<span class="meta">${meta.join(" \u00b7 ")}</span>` : ""}
@@ -380,7 +382,7 @@
     else {
       if (summary) html += `<p class="muted">Average ${summary.average.toFixed(1)}/5 from ${summary.count} cook(s)</p>`;
       html += ratings.map((x) => `<div class="rating"><div><strong>${esc(L.shortDate(x.date))}</strong>
-        <span class="stars">${stars(x.stars)}</span>
+        ${x.stars ? `${stars(x.stars)} ${esc(x.stars)}` : ""}
         ${x.would_cook_again === true ? '<span class="muted">would cook again</span>' : x.would_cook_again === false ? '<span class="muted">would not cook again</span>' : ""}</div>
         ${x.notes ? `<p>${esc(x.notes)}</p>` : ""}</div>`).join("");
     }
@@ -397,9 +399,10 @@
         ${recipes.map((r) => `<option value="${esc(r.id)}"${r.id === picked ? " selected" : ""}>${esc(r.name)}</option>`).join("")}
       </select></label>
       <label>Date cooked<input type="date" name="date" value="${L.isoDate(new Date())}" required></label>
-      <fieldset class="starpick"><legend>Stars</legend>
-        ${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="stars" value="${n}"${n === 4 ? " checked" : ""}><span>\u2605</span></label>`).join("")}
-      </fieldset>
+      <div class="starpick"><span class="picklabel" id="stars-label">Stars <small>tap the left side of a star for a half, or slide</small></span>
+        <div class="pickrow"><div class="pick" data-stars>
+          <input type="range" name="stars" min="0.5" max="5" step="0.5" value="4" aria-labelledby="stars-label">
+          ${stars(4)}</div><output>4</output></div></div>
       <label class="toggle"><input type="checkbox" name="again" checked> Would cook again</label>
       <label>Thoughts<textarea name="notes" rows="4" placeholder="What worked, what you'd change\u2026"></textarea></label>
       <button class="primary wide" type="submit">Save</button>
@@ -496,6 +499,7 @@
   }
 
   function go(view) {
+    rateTouched = false;
     state.view = view;
     window.scrollTo(0, 0);
     render();
@@ -593,7 +597,35 @@
     }
   });
 
+  // Star picker: tap or slide. The left 40% of a star gives a half, the rest the whole star.
+  function pickStars(row, clientX) {
+    const box = row.querySelector(".stars").getBoundingClientRect();
+    const at = Math.min(4.999, Math.max(0, ((clientX - box.left) / box.width) * 5));
+    const value = Math.floor(at) + (at % 1 < 0.4 ? 0.5 : 1);
+    const input = row.querySelector("input");
+    if (Number(input.value) !== value) {
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
+  document.addEventListener("pointerdown", (event) => {
+    const row = event.target.closest("[data-stars]");
+    if (!row || event.button) return;
+    row.setPointerCapture(event.pointerId);
+    pickStars(row, event.clientX);
+  });
+  document.addEventListener("pointermove", (event) => {
+    const row = event.target.closest && event.target.closest("[data-stars]");
+    if (row && row.hasPointerCapture(event.pointerId)) pickStars(row, event.clientX);
+  });
+
   document.addEventListener("input", (event) => {
+    if (event.target.closest("form[data-form=rate]")) rateTouched = true;
+    if (event.target.name === "stars") {
+      const row = event.target.closest(".pickrow");
+      row.querySelector(".stars").outerHTML = stars(Number(event.target.value));
+      row.querySelector("output").textContent = event.target.value;
+    }
     if (event.target.dataset.input === "search") {
       state.search = event.target.value;
       const box = document.getElementById("recipe-list");

@@ -173,17 +173,23 @@ ul.items li + li { border-top: 1px solid var(--line); }
 .sources a { color: var(--accent); word-break: break-all; }
 .rating { border-top: 1px solid var(--line); padding: 10px 0; }
 .rating p { margin: 4px 0 0; }
-.stars { color: var(--accent); margin: 0 6px; letter-spacing: 1px; }
+.stars {
+  display: inline-block; margin: 0 4px 0 6px;
+  background: linear-gradient(90deg, var(--accent) var(--fill), color-mix(in srgb, var(--muted) 40%, transparent) var(--fill));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.meta .stars { margin-left: 0; }
 
 /* ---------- rate ---------- */
-.starpick { border: 0; padding: 0; margin: 0 0 12px; display: flex; gap: 4px; }
-.starpick legend { font-size: 14px; color: var(--muted); margin-bottom: 4px; padding: 0; }
-.starpick label { margin: 0; }
-.starpick input { position: absolute; opacity: 0; pointer-events: none; }
-.starpick span { font-size: 36px; color: var(--line); display: block; padding: 0 2px; line-height: 1; }
-.starpick label:has(~ label input:checked) span,
-.starpick label:has(input:checked) span { color: var(--accent); }
-.starpick input:focus-visible + span { outline: 2px solid var(--accent); border-radius: 6px; }
+.starpick { margin: 0 0 12px; }
+.picklabel { font-size: 14px; color: var(--muted); }
+.picklabel small { font-size: 12px; margin-left: 4px; }
+.pickrow { display: flex; align-items: center; gap: 14px; }
+.pick { position: relative; touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; padding: 6px 0; border-radius: 8px; }
+.pick .stars { display: block; margin: 0; font-size: 48px; line-height: 1; }
+.pick input { position: absolute; inset: 0; width: 100% !important; height: 100%; margin: 0 !important; padding: 0 !important; opacity: 0; pointer-events: none; }
+.pick:focus-within:has(input:focus-visible) { outline: 2px solid var(--accent); }
+.starpick output { font-size: 24px; font-weight: 700; min-width: 40px; }
 .setup p { color: var(--muted); }
 
 /* ---------- move a meal to another day ---------- */
