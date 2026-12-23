@@ -34,6 +34,7 @@
     prefs: load(KEYS.prefs, { hideTicked: false }),
     view: "plan",
     recipeId: null,
+    cooking: false, // Cooking Mode: keep the screen on while a recipe is open
     portions: null, // portions the open recipe is shown for; null = as written
     rateFor: null,
     week: L.isoDate(L.mondayOf(new Date())),
@@ -178,6 +179,7 @@
   // ======================================================================
   // Small helpers for the screens
   // ======================================================================
+  const canStayAwake = "wakeLock" in navigator;
   const app = document.getElementById("app");
   const statusEl = document.getElementById("status");
   const toastEl = document.getElementById("toast");
@@ -358,6 +360,9 @@
       <article class="recipeview">
       <h2>${esc(r.name)}</h2>
       <p class="chips">${meta.map((m) => `<span>${m}</span>`).join("")}</p>
+      ${canStayAwake ? `<label class="cooking${state.cooking ? " on" : ""}">
+        <span><strong>Cooking Mode</strong><small>${state.cooking ? "Screen will stay on" : "Keep the screen on"}</small></span>
+        <input type="checkbox" role="switch" data-action="cooking"${state.cooking ? " checked" : ""}></label>` : ""}
       <div class="portions"><span>Portions</span>
         <button data-action="portions" data-step="-1" aria-label="Fewer portions"${portions <= 1 ? " disabled" : ""}>\u2212</button>
         <strong aria-live="polite">${esc(portions)}</strong>
@@ -482,6 +487,7 @@
     if (state.sheet && state.view === "plan") html += renderSheet();
     app.innerHTML = html;
     document.body.classList.toggle("sheet-open", !!(state.sheet && state.view === "plan"));
+    updateWakeLock();
     document.querySelectorAll("nav.tabs button").forEach((b) => {
       const active = b.dataset.view === state.view || (state.view === "recipe" && b.dataset.view === "recipes");
       b.classList.toggle("active", active);
@@ -493,6 +499,40 @@
     state.view = view;
     window.scrollTo(0, 0);
     render();
+  }
+
+  // ======================================================================
+  // Cooking Mode: ask the phone not to sleep while a recipe is on screen
+  // ======================================================================
+  let wakeLock = null;
+  let wakeBusy = false;
+  async function updateWakeLock() {
+    if (!canStayAwake || wakeBusy) return; // a running call re-checks when it finishes
+    const wanted = () => state.cooking && state.view === "recipe" && document.visibilityState === "visible";
+    wakeBusy = true;
+    try {
+      while (wanted() !== !!wakeLock) {
+        if (wakeLock) {
+          const lock = wakeLock;
+          wakeLock = null;
+          await lock.release();
+        } else {
+          const lock = await navigator.wakeLock.request("screen");
+          wakeLock = lock;
+          // The phone drops the lock itself when you leave the app; it's asked for again when you're back.
+          lock.addEventListener("release", () => { if (wakeLock === lock) { wakeLock = null; updateWakeLock(); } });
+        }
+      }
+    } catch (e) {
+      wakeLock = null;
+      if (wanted()) {
+        state.cooking = false;
+        render();
+        toast("Your phone wouldn't keep the screen on. Is battery saver on?");
+      }
+    } finally {
+      wakeBusy = false;
+    }
   }
 
   // ======================================================================
@@ -542,6 +582,10 @@
   });
 
   document.addEventListener("change", (event) => {
+    if (event.target.dataset.action === "cooking") {
+      state.cooking = event.target.checked;
+      render();
+    }
     if (event.target.dataset.action === "hideticked") {
       state.prefs.hideTicked = event.target.checked;
       store(KEYS.prefs, state.prefs);
@@ -604,6 +648,7 @@
 
   // Sync when the app comes back to the front, and when the connection returns.
   document.addEventListener("visibilitychange", () => {
+    updateWakeLock();
     if (document.visibilityState === "visible" && state.config.token) sync();
   });
   window.addEventListener("online", () => { if (state.config.token) sync(); });

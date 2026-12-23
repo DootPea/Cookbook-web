@@ -228,3 +228,25 @@ body.sheet-open { overflow: hidden; }
 .portions strong { min-width: 32px; text-align: center; font-size: 18px; }
 .portions button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 22px; line-height: 1; }
 .portions button:disabled { opacity: .35; }
+
+/* ---------- Cooking Mode ---------- */
+.cooking {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding: 10px 14px;
+  min-height: 56px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink);
+  cursor: pointer;
+}
+.cooking.on { background: var(--accent-soft); border-color: var(--accent); }
+.cooking span { display: flex; flex-direction: column; }
+.cooking strong { font-size: 16px; }
+.cooking small { font-size: 13px; color: var(--muted); }
+.cooking input {
+  appearance: none; -webkit-appearance: none; flex: 0 0 52px; width: 52px; height: 30px; margin: 0; border-radius: 999px;
+  background: var(--muted); position: relative; transition: background .15s; cursor: pointer;
+}
+.cooking input::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; transition: transform .15s;
+}
+.cooking input:checked { background: var(--accent); }
+.cooking input:checked::after { transform: translateX(22px); }
+.cooking input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
