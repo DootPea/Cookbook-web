@@ -60,6 +60,10 @@ const text = L.toJson({ note: "Crème fraîche, £1.50 \u{1F35E}" });
 assert.strictEqual(L.decodeBase64(L.encodeBase64(text)), text);
 assert.ok(text.endsWith("}\n"));
 
+// Eating out is a plan entry with no recipe
+assert.strictEqual(L.isEatingOut({ date: "2027-01-04", recipe_id: "eating-out", cook: false }), true);
+assert.strictEqual(L.isEatingOut({ date: "2027-01-04", recipe_id: "stew", cook: false }), false);
+
 // Moving meals between days
 const week = { plans: [{ week_start: "2026-12-21", meals: [
   { id: "s1", date: "2026-12-23", recipe_id: "stew", servings: 6, eating: 3, cook: true },

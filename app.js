@@ -239,8 +239,9 @@
     if (!plan || !plan.meals.length) {
       return html + `<p class="empty">No meals planned for this week yet. Plan them in the desktop app or ask Claude.</p>`;
     }
-    const done = plan.meals.filter((m) => m.done).length;
-    html += `<p class="muted progress">${done} of ${plan.meals.length} done</p>`;
+    const toDo = plan.meals.filter((m) => !L.isEatingOut(m));
+    const done = toDo.filter((m) => m.done).length;
+    if (toDo.length) html += `<p class="muted progress">${done} of ${toDo.length} done</p>`;
     for (let n = 0; n < 7; n++) {
       const day = L.addDays(state.week, n);
       const meals = plan.meals
@@ -252,6 +253,10 @@
         continue;
       }
       for (const meal of meals) {
+        if (L.isEatingOut(meal)) {
+          html += `<div class="meal"><div class="mealbody"><span class="name">Eating out</span></div></div>`;
+          continue;
+        }
         const recipe = recipeById(meal.recipe_id);
         const bits = [];
         let extra = "";

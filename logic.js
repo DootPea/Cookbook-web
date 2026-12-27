@@ -110,6 +110,10 @@
   function mealKey(meal) {
     return meal.id || `${meal.date}|${meal.recipe_id}|${meal.cook !== false}`;
   }
+  // A plan entry for a day with no cooking: it has no recipe and nothing to buy.
+  function isEatingOut(meal) {
+    return meal.recipe_id === "eating-out";
+  }
   function planFor(plans, weekStart) {
     return ((plans && plans.plans) || []).find((p) => p.week_start === weekStart) || null;
   }
@@ -268,7 +272,7 @@
     isoDate, parseDate, mondayOf, addDays, dayName, shortDate,
     formatNumber, ingredientText, recipeIngredient, cookingQuantity, scaleIngredient, mealCookServings,
     searchTerms, recipeMatches, matchingIngredients,
-    mealKey, planFor, listFor, savedPortions, leftoversFrom, ratingSummary, sortItems, moveChoices, daysBetween,
+    mealKey, isEatingOut, planFor, listFor, savedPortions, leftoversFrom, ratingSummary, sortItems, moveChoices, daysBetween,
     applyOp, applyOps, newId, encodeBase64, decodeBase64, toJson,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
