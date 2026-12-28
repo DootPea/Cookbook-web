@@ -377,6 +377,7 @@
       <h3>Ingredients</h3><ul class="ingredients">${r.ingredients.map((i) => `<li>${esc(L.recipeIngredient(L.scaleIngredient(i, factor)))}</li>`).join("")}</ul>
       ${portions !== serves ? `<p class="muted small">Ingredients adjusted: the recipe is written for ${esc(serves)}. Pan sizes, timings and notes are for ${esc(serves)}, so adjust those by eye.</p>` : ""}
       <h3>Method</h3><ol class="method">${(r.method || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>`;
+    if (r.wine) html += `<h3>Wine match</h3><p>${esc(r.wine)}</p>`;
     if (r.notes) html += `<h3>Notes</h3><p>${esc(r.notes)}</p>`;
     if (r.sources && r.sources.length) {
       html += `<h3>Source${r.sources.length > 1 ? "s" : ""}</h3><ul class="sources">${r.sources
