@@ -1,4 +1,8 @@
-// Run with: node tests/logic.test.js
+// Automatic checks ("tests") for logic.js. You never need to run these to use the app.
+// To run them anyway you need Node, a tool that runs JavaScript outside a browser:  node tests/logic.test.js
+//
+// Each check makes a small example, runs the real code and compares the answer with what it should be.
+// "assert" means "this must be true". If one isn't, the run stops there and says which.
 const assert = require("assert");
 const L = require("../logic.js");
 // Made-up recipes, so no personal data lives in this public repo.
@@ -44,6 +48,7 @@ assert.deepStrictEqual(s.lists[0].items.map((i) => i.section), ["Fruit & veg", "
 s = L.applyOp(s, { type: "add", week: "2027-01-04", section: "Other", text: "Candles" }); // new week list
 assert.strictEqual(L.listFor(s, "2027-01-04").items.length, 1);
 
+// Ticking meals as done, including an older meal that has no id.
 const plans = { plans: [{ week_start: "2026-12-21", meals: [
   { id: "a1", date: "2026-12-21", recipe_id: "x", servings: 4, eating: 2, cook: true },
   { date: "2026-12-22", recipe_id: "x", servings: 2, cook: false }] }] };
@@ -51,6 +56,7 @@ let p = L.applyOp(plans, { type: "done", week: "2026-12-21", key: "a1", done: tr
 p = L.applyOp(p, { type: "done", week: "2026-12-21", key: "2026-12-22|x|false", done: true });
 assert.deepStrictEqual(p.plans[0].meals.map((m) => m.done), [true, true]);
 
+// Sending the same rating twice only saves it once.
 const entry = { id: "r1", date: "2026-12-22", recipe_id: "x", stars: 5, would_cook_again: true, notes: "Lovely" };
 let r = L.applyOps({ ratings: [] }, [{ type: "rate", entry }, { type: "rate", entry }]); // retried send
 assert.strictEqual(r.ratings.length, 1);
@@ -89,6 +95,7 @@ assert.strictEqual(L.moveChoices(week.plans[0], week.plans[0].meals[0])[6].note,
 const q = L.cookingQuantity;
 assert.deepStrictEqual([q(8, "", 1.5), q(1, "", 1.5), q(3, "", 1.5), q(500, "ml", 1.5), q(2, "tin", 1.5), q(1, "sprig", 1.5), q(null, "", 1.5)],
   [12, 1.5, 5, 750, 3, 2, null]);
+// Cooking what the recipe serves changes nothing, and a leftovers day uses the portions that were cooked.
 assert.strictEqual(q(0.5, "", 1), 0.5);
 const fed = { meals: [{ id: "a", servings: 6 }, { id: "b", cook: false, servings: 3, from_id: "a" }] };
 assert.deepStrictEqual(fed.meals.map((m) => L.mealCookServings(fed, m)), [6, 6]);

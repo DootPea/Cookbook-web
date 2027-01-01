@@ -1,3 +1,20 @@
+/* How the phone app looks: colours, sizes and spacing. It does nothing by itself; app.js makes the page and this
+   file dresses it.
+
+   How to read it. Each rule names something on the page, then says how it should look:
+     .card { padding: 16px; }    everything labelled class="card" has 16 pixels of space inside its edge
+     button { ... }              a name with no dot means every one of that kind of thing, here every button
+     .meal.done                  something with both labels;  .meal .name means a "name" inside a "meal"
+     :active, :disabled          only while being pressed, or only when it can't be used
+     var(--accent)               use the colour called --accent from the list below
+     px, em, %                   sizes: screen dots, a share of the text size, a share of the space available
+     flex and grid               two ways of laying things out in rows and columns
+     env(safe-area-inset-...)    extra room so that nothing hides behind the phone's rounded corners or gesture bar
+
+   The colours, each with a name so that changing one here changes it everywhere. First for light mode:
+     bg page background, card panels, ink main text, muted quieter text, line borders, accent the terracotta used for
+     buttons, leftover for leftover meals, good / warn / bad for messages. radius is how round the corners are.
+   The desktop app uses the same colours (PALETTES in its cookbook_app.py), so change both together. */
 :root {
   --bg: #fbf7f3;
   --card: #ffffff;
@@ -14,6 +31,7 @@
   --radius: 14px;
   color-scheme: light;
 }
+/* The same names with darker colours, used when the phone is set to dark mode. */
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1d1916;
@@ -32,6 +50,8 @@
   }
 }
 
+/* ---------- basics for the whole page ----------
+   The space at the bottom of the body stops the last item hiding behind the tabs. */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -84,7 +104,7 @@ nav.tabs button {
 nav.tabs button span { font-size: 20px; }
 nav.tabs button.active { color: var(--accent); font-weight: 600; }
 
-/* ---------- shared ---------- */
+/* ---------- shared: looks that several screens use ---------- */
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin: 0 0 12px; }
 h2 { font-size: 20px; margin: 0 0 12px; }
 h3 { font-size: 15px; margin: 20px 0 8px; }
@@ -109,6 +129,7 @@ input:not([type=checkbox]):not([type=radio]), select, textarea {
 details summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 details[open] summary { margin-bottom: 12px; }
 
+/* The short message that pops up near the bottom, such as "Saved". Invisible until app.js adds "show". */
 .toast {
   position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
   background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px;
@@ -173,6 +194,7 @@ ul.items li + li { border-top: 1px solid var(--line); }
 .sources a { color: var(--accent); word-break: break-all; }
 .rating { border-top: 1px solid var(--line); padding: 10px 0; }
 .rating p { margin: 4px 0 0; }
+/* Star ratings. The colour stops part of the way across (at --fill, set by app.js), which is how halves are shown. */
 .stars {
   display: inline-block; margin: 0 4px 0 6px;
   background: linear-gradient(90deg, var(--accent) var(--fill), color-mix(in srgb, var(--muted) 40%, transparent) var(--fill));
@@ -180,7 +202,8 @@ ul.items li + li { border-top: 1px solid var(--line); }
 }
 .meta .stars { margin-left: 0; }
 
-/* ---------- rate ---------- */
+/* ---------- rate ----------
+   The real control is a slider, stretched over the stars and made invisible. app.js moves it as you touch them. */
 .starpick { margin: 0 0 12px; }
 .picklabel { font-size: 14px; color: var(--muted); }
 .picklabel small { font-size: 12px; margin-left: 4px; }
@@ -206,6 +229,7 @@ ul.items li + li { border-top: 1px solid var(--line); }
   padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
   animation: sheet-up .18s ease-out;
 }
+/* The small upward slide when the panel opens. */
 @keyframes sheet-up { from { transform: translateY(40px); } to { transform: none; } }
 .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 4px auto 10px; }
 .sheet h3 { margin: 0; font-size: 17px; }
@@ -235,7 +259,8 @@ body.sheet-open { overflow: hidden; }
 .portions button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 22px; line-height: 1; }
 .portions button:disabled { opacity: .35; }
 
-/* ---------- Cooking Mode ---------- */
+/* ---------- Cooking Mode ----------
+   The on/off switch is an ordinary tick box restyled: ::after is the round knob, which slides across when on. */
 .cooking {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding: 10px 14px;
   min-height: 56px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink);

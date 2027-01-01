@@ -1,7 +1,13 @@
 <!doctype html>
+<!-- The phone app's one and only page. It is mostly an empty frame: app.js fills the middle with whichever screen
+     you're on, styles.css says how it all looks, and logic.js does the working out.
+     In HTML, things are wrapped in pairs of tags: <button> starts a button and </button> ends it.
+     Notes like this one, between the arrows, are for people to read and never show on the page. -->
 <html lang="en-GB">
 <head>
   <meta charset="utf-8">
+  <!-- "head" holds information about the page, not things you see on it: the kind of text used, how to fit a
+       phone screen, the title, the colour around the app, its icons, and where to find the look (styles.css). -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Cookbook</title>
   <meta name="description" content="Your meal plan, shopping list, recipes and ratings">
@@ -12,19 +18,26 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- The strip along the top: name, sync status and settings. Each data-action says what a tap should do, and
+       app.js acts on it. aria-label is what a screen reader says out loud. -->
   <header class="top">
     <h1><img src="icons/icon-192.png" alt="" width="28" height="28"> Cookbook</h1>
     <button id="status" class="status" data-action="sync" title="Tap to sync">Synced</button>
     <button class="icon gear" data-action="go" data-view="settings" aria-label="Settings">&#9881;</button>
   </header>
+  <!-- The middle of the page. It starts empty and app.js draws the current screen here. -->
   <main id="app" aria-live="polite"></main>
+  <!-- Where short messages such as "Saved" pop up. -->
   <div id="toast" class="toast" role="status"></div>
+  <!-- The four tabs along the bottom. Codes like &#128214; are the little pictures. Keep the order the same as
+       the tabs in the desktop app. -->
   <nav class="tabs" aria-label="Sections">
     <button data-action="go" data-view="recipes"><span aria-hidden="true">&#128214;</span>Recipes</button>
     <button data-action="go" data-view="plan"><span aria-hidden="true">&#128197;</span>Plan</button>
     <button data-action="go" data-view="shopping"><span aria-hidden="true">&#128722;</span>Shopping</button>
     <button data-action="go" data-view="rate"><span aria-hidden="true">&#11088;</span>Rate</button>
   </nav>
+  <!-- Load the working parts. logic.js comes first because app.js uses it. -->
   <script src="logic.js"></script>
   <script src="app.js"></script>
 </body>
